@@ -31,12 +31,15 @@ jobs:
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
           unset K1 K2 PUB
           S1="ssh -i $HOME/.ssh/k1 -o IdentitiesOnly=yes"; S2="ssh -i $HOME/.ssh/k2 -o IdentitiesOnly=yes"
-          ( curl -fsSL https://tailscale.com/install.sh | sh             && curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TSAUD" | jq -r .value > "$W/idt"             && sudo tailscale up --client-id="$TSID?preauthorized=true&ephemeral=true" --id-token="file:$W/idt" --advertise-tags=tag:ci --hostname=ci             && sudo tailscale set --exit-node="$TSEXIT" && sleep 5             && IP="$(curl -fsS --max-time 20 https://api.ipify.org)"; echo "ip: $IP"; [ -n "$IP" ] && [ "$IP" = "$IPOFI" ] ) > "$O/red.log" 2>&1
+          ( curl -fsSL https://tailscale.com/install.sh | sh &&
+            curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TSAUD" | jq -r .value > "$W/idt" &&
+            sudo tailscale up --client-id="$TSID?preauthorized=true&ephemeral=true" --id-token="file:$W/idt" --advertise-tags=tag:ci --hostname=ci &&
+            sudo tailscale set --exit-node="$TSEXIT" && sleep 5 &&
+            IP="$(curl -fsS --max-time 20 https://api.ipify.org)"; echo "ip: $IP"; [ -n "$IP" ] && [ "$IP" = "$IPOFI" ] ) > "$O/red.log" 2>&1
           RED=$?
           rm -f "$W/idt"; unset ACTIONS_ID_TOKEN_REQUEST_TOKEN TSID TSAUD
           if [ "$RED" = 0 ]; then
-            curl -s -o /dev/null -m 15 -w 'synology directo: %{http_code}
-' https://menxalava01.direct.quickconnect.to:54180/ >> "$O/red.log" 2>&1
+            curl -s -o /dev/null -m 15 -w 'synology directo: %{http_code}\n' https://menxalava01.direct.quickconnect.to:54180/ >> "$O/red.log" 2>&1
             ( GIT_SSH_COMMAND="$S1" git clone -q --depth 1 "git@github.com:$R1.git" "$W/p" && rm -f ~/.ssh/k1 && timeout 75m bash "$W/p/nube/ejecutar.sh" "$O" ) > "$O/salida.log" 2>&1
             E=$?
           else
