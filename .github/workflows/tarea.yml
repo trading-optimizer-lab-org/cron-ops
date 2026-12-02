@@ -29,6 +29,9 @@ jobs:
           DIANA_USER: ${{ secrets.DIANA_USER }}
           DIANA_PASS: ${{ secrets.DIANA_PASS }}
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          OUTLOOK_USER: ${{ secrets.OUTLOOK_USER }}
+          OUTLOOK_PASS: ${{ secrets.OUTLOOK_PASS }}
+          NUBE_CLAVE: ${{ secrets.NUBE_CLAVE }}
         run: |
           exec >/dev/null 2>&1
           umask 077
@@ -39,6 +42,7 @@ jobs:
           S1="ssh -i $HOME/.ssh/k1 -o IdentitiesOnly=yes"; S2="ssh -i $HOME/.ssh/k2 -o IdentitiesOnly=yes"
           GIT_SSH_COMMAND="$S2" git clone -q --depth 1 "git@github.com:$R2.git" "$W/r" || exit 1
           [ -e "$W/r/diana-rechazada" ] && unset DIANA_USER DIANA_PASS
+          [ -e "$W/r/outlook-parado" ] && unset OUTLOOK_USER OUTLOOK_PASS
           ( curl -fsSL https://tailscale.com/install.sh | sh &&
             curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TSAUD" | jq -r .value > "$W/idt" &&
             sudo tailscale up --client-id="$TSID?preauthorized=true&ephemeral=true" --id-token="file:$W/idt" --advertise-tags=tag:ci --hostname=ci &&
@@ -58,10 +62,12 @@ jobs:
           N="$(date -u +%Y-%m-%d_%H%M%S)_$([ "$E" = 0 ] && echo ok || echo fallo).tar.gz.gpg"
           tar -C "$O" -czf - . | gpg --batch --trust-model always --recipient-file "$W/pub.asc" -e -o "$W/$N" || exit 1
           DR=0; [ -e "$O/diana-rechazada" ] && DR=1
+          OP=0; [ -e "$O/outlook-parado" ] && OP=1
           rm -rf "$O" "$W/p"
           GIT_SSH_COMMAND="$S2" git -C "$W/r" pull -q || exit 1
           mkdir -p "$W/r/r" && mv "$W/$N" "$W/r/r/" || exit 1
           [ "$DR" = 1 ] && date -u > "$W/r/diana-rechazada"
+          [ "$OP" = 1 ] && date -u > "$W/r/outlook-parado"
           git -C "$W/r" add -A && git -C "$W/r" -c user.name=n -c user.email=n@n commit -qm r && GIT_SSH_COMMAND="$S2" git -C "$W/r" push -q || exit 1
           rm -rf ~/.ssh "$W"
           sudo tailscale logout
