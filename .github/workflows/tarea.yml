@@ -23,6 +23,12 @@ jobs:
           TSAUD: ${{ secrets.TS_AUDIENCE }}
           TSEXIT: ${{ secrets.TSEXIT }}
           IPOFI: ${{ secrets.IPOFI }}
+          SYNO_USER: ${{ secrets.SYNO_USER }}
+          SYNO_PASS: ${{ secrets.SYNO_PASS }}
+          SYNO_DID: ${{ secrets.SYNO_DID }}
+          DIANA_USER: ${{ secrets.DIANA_USER }}
+          DIANA_PASS: ${{ secrets.DIANA_PASS }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           exec >/dev/null 2>&1
           umask 077
